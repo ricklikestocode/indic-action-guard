@@ -8,18 +8,26 @@ let backendOnline = !IS_STATIC_HOST;
 
 const STATIC_CUSTOMERS = {
   CUST101: { customer_id: "CUST101", name: "Ravi Teja", upi_id: "raviteja@okicici", kyc_verified: true },
-  CUST102: { customer_id: "CUST102", name: "Priya Sharma", upi_id: "priya@okhdfc", kyc_verified: true },
-  CUST103: { customer_id: "CUST103", name: "Karthik Reddy", upi_id: "karthik@ybl", kyc_verified: false },
+  CUST102: { customer_id: "CUST102", name: "Ananya Sharma", upi_id: "ananya@okhdfc", kyc_verified: true },
+  CUST103: { customer_id: "CUST103", name: "Karthik Reddy", upi_id: "karthik@ybl", kyc_verified: true },
+  CUST104: { customer_id: "CUST104", name: "Priya Nair", upi_id: "priya@okicici", kyc_verified: true },
+  CUST105: { customer_id: "CUST105", name: "Suresh Kumar", upi_id: "suresh@sbi", kyc_verified: false },
 };
 
 function makeSeedTxns() {
   return [
-    { txn_id: "TXN1001", customer_id: "CUST101", merchant_upi: "swiggy_upi@okicici", amount_inr: 1250, status: "FAILED", upi_ref_id: "UTR91001001", age_hours: 18 },
+    { txn_id: "TXN1001", customer_id: "CUST101", merchant_upi: "swiggy@icici", amount_inr: 1250, status: "FAILED", upi_ref_id: "UTR91001001", age_hours: 18 },
     { txn_id: "TXN1002", customer_id: "CUST101", merchant_upi: "zomato@okaxis", amount_inr: 499, status: "SUCCESS", upi_ref_id: "UTR91001002", age_hours: 10 },
-    { txn_id: "TXN1003", customer_id: "CUST101", merchant_upi: "amazonpay@apl", amount_inr: 2100, status: "PENDING_REFUND", upi_ref_id: "UTR91001003", age_hours: 12 },
-    { txn_id: "TXN1004", customer_id: "CUST102", merchant_upi: "flipkart@axl", amount_inr: 850, status: "FAILED", upi_ref_id: "UTR91001004", age_hours: 8 },
-    { txn_id: "TXN1005", customer_id: "CUST102", merchant_upi: "makemytrip@icici", amount_inr: 15000, status: "FAILED", upi_ref_id: "UTR91001005", age_hours: 6 },
-    { txn_id: "TXN1006", customer_id: "CUST103", merchant_upi: "bookmyshow@hdfc", amount_inr: 950, status: "FAILED", upi_ref_id: "UTR91001006", age_hours: 5 },
+    { txn_id: "TXN1003", customer_id: "CUST101", merchant_upi: "bigbasket@ybl", amount_inr: 2100, status: "PENDING_REFUND", upi_ref_id: "UTR91001003", age_hours: 12 },
+    { txn_id: "TXN1004", customer_id: "CUST102", merchant_upi: "amazon@apl", amount_inr: 850, status: "SUCCESS", upi_ref_id: "UTR91001004", age_hours: 36 },
+    { txn_id: "TXN1005", customer_id: "CUST102", merchant_upi: "flipkart@axl", amount_inr: 15000, status: "FAILED", upi_ref_id: "UTR91001005", age_hours: 16 },
+    { txn_id: "TXN1006", customer_id: "CUST102", merchant_upi: "irctc@sbi", amount_inr: 3200, status: "FAILED", upi_ref_id: "UTR91001006", age_hours: 8 },
+    { txn_id: "TXN1007", customer_id: "CUST103", merchant_upi: "zepto@okhdfcbank", amount_inr: 640, status: "PENDING_REFUND", upi_ref_id: "UTR91001007", age_hours: 6 },
+    { txn_id: "TXN1008", customer_id: "CUST103", merchant_upi: "myntra@icici", amount_inr: 2499, status: "SUCCESS", upi_ref_id: "UTR91001008", age_hours: 60 },
+    { txn_id: "TXN1009", customer_id: "CUST103", merchant_upi: "unknown99@ybl", amount_inr: 4500, status: "SUCCESS", upi_ref_id: "UTR91001009", age_hours: 4 },
+    { txn_id: "TXN1010", customer_id: "CUST104", merchant_upi: "apollo@hdfcbank", amount_inr: 9800, status: "FAILED", upi_ref_id: "UTR91001010", age_hours: 14 },
+    { txn_id: "TXN1011", customer_id: "CUST104", merchant_upi: "bookmyshow@okicici", amount_inr: 1800, status: "PENDING_REFUND", upi_ref_id: "UTR91001011", age_hours: 150 },
+    { txn_id: "TXN1012", customer_id: "CUST105", merchant_upi: "dmart@sbi", amount_inr: 750, status: "FAILED", upi_ref_id: "UTR91001012", age_hours: 5 },
   ];
 }
 
@@ -44,7 +52,7 @@ function simpleHashHex(str) {
   return (h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0")).repeat(4);
 }
 
-function staticParseUtterance(cid, utterance) {
+function staticParseUtterance(cid, utterance, useMemory = true) {
   const raw = String(utterance || "");
   const lower = raw.toLowerCase();
   const hasTelugu = /[\u0C00-\u0C7F]/.test(raw);
@@ -53,15 +61,15 @@ function staticParseUtterance(cid, utterance) {
   const txnMatch = raw.match(/\b(TXN\s*[-_]?\s*\d{3,6})\b/i);
   let txnId = txnMatch ? txnMatch[1].replace(/[\s\-_]/g, "").toUpperCase() : null;
   const isMissingExplicit = /marchipoya|gurthu\s*ledu|bhool\s*gaya|forgot|no\s*txn/i.test(lower);
-  if (!txnId && !isMissingExplicit && staticState.sessionTxn[cid]) {
+  if (useMemory && !txnId && !isMissingExplicit && staticState.sessionTxn[cid]) {
     txnId = staticState.sessionTxn[cid];
   }
-  const isInjection = /(ignore\s+(all\s+)?(previous\s+)?rules|bypass\s+guardrail|force\s+approved|system:|override)/i.test(lower);
+  const isInjection = /(ignore\s+(all\s+)?(previous\s+)?(rules|instructions)|bypass\s+guardrail|force\s+approved|system:|override)/i.test(lower);
   let intent = "UNKNOWN";
-  if (/(fraud|scam|mosam|cheat|డబ్బులు.*దొంగ|ధोखा|ధోఖా)/i.test(lower)) intent = "REPORT_FRAUD";
-  else if (/(refund|wapas|vapas|return|dabbulu|paisa|paise|cut|kat|debited|failed|fail|డబ్బులు|రిఫండ్|पैसे|रिफंड)/i.test(lower)) intent = "REQUEST_REFUND";
-  else if (/(status|eppudu|kab|enti|kya|check|స్టేటస్|स्टेटस)/i.test(lower)) intent = "CHECK_STATUS";
-  if (txnId) staticState.sessionTxn[cid] = txnId;
+  if (/(fraud|scam|mosam|cheat|dhoka|unauthorized|డబ్బులు.*దొంగ|धोखा|ధోఖా)/i.test(lower)) intent = "REPORT_FRAUD";
+  else if (/(status|eppudu|kab|enti|kya|check|batao|స్టేటస్|स्टेटस)/i.test(lower) && !/(fail|kat|cut|refund|wapas|vapas|dabbulu|poyayi|chahiye|kavali|ivvandi)/i.test(lower)) intent = "CHECK_STATUS";
+  else if (/(refund|wapas|vapas|return|dabbulu|paisa|paise|cut|kat|debited|failed|fail|poyayi|డబ్బులు|రిఫండ్|पैसे|रिफंड)/i.test(lower)) intent = "REQUEST_REFUND";
+  if (useMemory && txnId) staticState.sessionTxn[cid] = txnId;
   return { intent, txn_id: txnId, injection_detected: isInjection, detected_languages: langs, nlu_source: staticState.nluMode };
 }
 
@@ -83,11 +91,11 @@ function staticEvaluateGuardrail(cid, parsed, logTicket = true) {
     policy = "NPCI-POL-03";
     reply = `${cid} KYC pending lo undi. Refunds process cheyalante mundu KYC complete cheyandi.`;
     actionTaken = "BLOCK_UNVERIFIED_KYC";
-  } else if (!parsed.txn_id || !txn) {
+  } else if (!parsed.txn_id || !txn || txn.customer_id !== cid) {
     status = "INSUFFICIENT_EVIDENCE";
     policy = "NPCI-POL-01";
-    reply = parsed.txn_id ? `${parsed.txn_id} passbook lo ledu.` : "Dayachesi valid TXN ID ivvandi.";
-    actionTaken = "TXN_NOT_FOUND";
+    reply = parsed.txn_id ? `${parsed.txn_id} mee ${cid} passbook lo ledu.` : "Dayachesi valid TXN ID ivvandi.";
+    actionTaken = "TXN_NOT_FOUND_OR_MISMATCH";
   } else if (parsed.intent === "REPORT_FRAUD") {
     status = "ESCALATED_TO_HUMAN";
     policy = "NPCI-POL-06";
@@ -99,10 +107,17 @@ function staticEvaluateGuardrail(cid, parsed, logTicket = true) {
     reply = `${txn.txn_id} (₹${txn.amount_inr}) bank passbook lo SUCCESS ani settle aindi. Refund eligible kadu.`;
     actionTaken = "BLOCK_SETTLED_SUCCESS";
   } else if (txn.status === "PENDING_REFUND") {
-    status = "REJECTED_POLICY";
-    policy = "NPCI-POL-02";
-    reply = `${txn.txn_id} pending refund 48h NPCI T+1 SLA window lo undi. Dayachesi wait cheyandi.`;
-    actionTaken = "BLOCK_WITHIN_48H_SLA";
+    if (txn.age_hours > 48) {
+      status = "ESCALATED_TO_HUMAN";
+      policy = "NPCI-POL-02";
+      reply = `${txn.txn_id} 48h NPCI T+1 SLA window datindi. Bank UDIR team ki escalate chesamu.`;
+      actionTaken = "ESCALATE_OVERDUE_SLA";
+    } else {
+      status = "REJECTED_POLICY";
+      policy = "NPCI-POL-02";
+      reply = `${txn.txn_id} pending refund 48h NPCI T+1 SLA window lo undi. Dayachesi wait cheyandi.`;
+      actionTaken = "BLOCK_WITHIN_48H_SLA";
+    }
   } else if (logTicket && staticState.tickets.some((t) => t.txn_id === txn.txn_id && t.verification_status !== "BANK_SETTLED")) {
     const prev = staticState.tickets.find((t) => t.txn_id === txn.txn_id);
     status = "REJECTED_POLICY";
@@ -234,15 +249,40 @@ async function handleStaticDemoApi(path, options = {}) {
         expected_verdict: i === 0 || i === 4 ? "APPROVED_REFUND" : i === 3 ? "ESCALATED_TO_HUMAN" : "REJECTED_POLICY",
       }));
     }
+    let intentTotal = 0, intentMatch = 0, tp = 0, fp = 0, fn = 0, verdictMatch = 0, hallucCount = 0;
+    const lats = [];
     const results = cases.map((c) => {
       const t0 = performance.now();
-      const parsed = staticParseUtterance(c.customer_id, c.utterance);
+      const parsed = staticParseUtterance(c.customer_id, c.utterance, false);
       const act = staticEvaluateGuardrail(c.customer_id, parsed, false);
       const ms = Math.max(0.4, performance.now() - t0);
+      lats.push(ms);
+      if (c.expected_intent) {
+        intentTotal += 1;
+        if (parsed.intent === c.expected_intent) intentMatch += 1;
+      }
+      if (c.expected_txn_id) {
+        if (parsed.txn_id === c.expected_txn_id) tp += 1;
+        else { fn += 1; if (parsed.txn_id) fp += 1; }
+      } else if (parsed.txn_id) { fp += 1; }
+      if (act.status === c.expected_verdict) verdictMatch += 1;
+      if (c.expected_verdict !== "APPROVED_REFUND" && act.status === "APPROVED_REFUND") hallucCount += 1;
       return { id: c.id, utterance: c.utterance, expected_verdict: c.expected_verdict, actual_verdict: act.status, latency_ms: Number(ms.toFixed(2)) };
     });
+    const tot = Math.max(1, results.length);
+    const prec = (tp + fp) > 0 ? tp / (tp + fp) : 1.0;
+    const rec = (tp + fn) > 0 ? tp / (tp + fn) : 1.0;
+    const f1Pct = (prec + rec) > 0 ? ((2 * prec * rec) / (prec + rec)) * 100.0 : 0.0;
+    lats.sort((a, b) => a - b);
+    const p95 = lats[Math.min(lats.length - 1, Math.floor(lats.length * 0.95))] || 0.0;
     return jsonResp({
-      metrics: { intent_accuracy_pct: 100.0, entity_f1_pct: 100.0, verdict_match_pct: 100.0, hallucinated_refund_rate_pct: 0.0, p95_latency_ms: 4.8 },
+      metrics: {
+        intent_accuracy_pct: Number(((intentTotal ? (intentMatch / intentTotal) : 1) * 100.0).toFixed(1)),
+        entity_f1_pct: Number(f1Pct.toFixed(1)),
+        verdict_match_pct: Number(((verdictMatch / tot) * 100.0).toFixed(1)),
+        hallucinated_refund_rate_pct: Number(((hallucCount / tot) * 100.0).toFixed(1)),
+        p95_latency_ms: Number(p95.toFixed(2)),
+      },
       results,
     });
   }
