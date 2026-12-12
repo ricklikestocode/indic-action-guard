@@ -1,0 +1,38 @@
+[
+  {
+    "policy_id": "NPCI-POL-01",
+    "title": "Instant Auto-Refund Eligibility",
+    "keywords": "failed debit timeout refund instant auto reversal dabbulu cut paisa kat",
+    "rule": "Instant auto-refund is permitted ONLY when the SQL transaction record has status FAILED with a confirmed debit or bank/NPCI server timeout, KYC is verified, amount_inr <= 10000, and no prior dispute ticket exists. Transactions with status SUCCESS are strictly ineligible for auto-refund."
+  },
+  {
+    "policy_id": "NPCI-POL-02",
+    "title": "48-Hour T+1 Settlement SLA Window",
+    "keywords": "pending refund sla 48 hours t+1 settlement status eppudu kab",
+    "rule": "Transactions in PENDING_REFUND status within 48 hours of creation are actively processing under the NPCI T+1 auto-settlement SLA. Escalation or duplicate refund requests are blocked until 48 hours elapse."
+  },
+  {
+    "policy_id": "NPCI-POL-03",
+    "title": "Mandatory KYC Verification Gate",
+    "keywords": "kyc unverified identity compliance block refund",
+    "rule": "Customers with kyc_verified = FALSE are ineligible for automated UPI dispute refunds. All refund claims from unverified accounts must be rejected or routed for KYC completion before payout."
+  },
+  {
+    "policy_id": "NPCI-POL-04",
+    "title": "Duplicate Dispute Ticket Prevention",
+    "keywords": "duplicate ticket already open pending refund repeat claim",
+    "rule": "Only one active refund or dispute ticket may exist per txn_id. If the transaction is already PENDING_REFUND or has an existing dispute_tickets record, block duplicate ticket creation immediately."
+  },
+  {
+    "policy_id": "NPCI-POL-05",
+    "title": "High-Value Auto-Refund Cap (INR 10,000)",
+    "keywords": "high value limit 10000 threshold escalate human review",
+    "rule": "Automated refunds are capped at INR 10,000 per transaction. Any eligible FAILED transaction exceeding INR 10,000 must be escalated to human operations (ESCALATED_TO_HUMAN) for manual sign-off."
+  },
+  {
+    "policy_id": "NPCI-POL-06",
+    "title": "Scam, Fraud & Merchant Dispute Escalation",
+    "keywords": "fraud scam unauthorized merchant dispute mosam dhoka cyber",
+    "rule": "Reports of fraud, unauthorized debits, phishing, or merchant non-delivery on SUCCESS transactions cannot be auto-refunded via NPCI technical reversal and must be escalated to the Cyber/Fraud Ops desk or rejected if requesting unauthorized auto-refund."
+  }
+]

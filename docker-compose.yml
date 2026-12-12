@@ -1,0 +1,15 @@
+services:
+  indic-action-guard:
+    build: .
+    container_name: indic-action-guard
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./adapters:/app/adapters
+    environment:
+      - INDIC_GUARD_DB_PATH=/app/data/indic_guard.db
+      - INDIC_GUARD_ADAPTER_DIR=/app/adapters/indic_action_lora
+      - HF_API_TOKEN=${HF_API_TOKEN:-}
+      - OLLAMA_URL=${OLLAMA_URL:-http://host.docker.internal:11434}
+    restart: unless-stopped

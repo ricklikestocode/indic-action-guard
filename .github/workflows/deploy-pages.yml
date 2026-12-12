@@ -1,0 +1,50 @@
+name: Deploy IndicAction-Guard to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build_and_deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare static GitHub Pages bundle
+        run: |
+          rm -rf _site
+          mkdir -p _site/data
+          cp -r frontend/* _site/
+          cp data/tenglish_eval_set.json _site/data/tenglish_eval_set.json
+          touch _site/.nojekyll
+          python3 -c "
+          for p in ('_site/index.html', '_site/styles.css'):
+              s = open(p, encoding='utf-8').read().replace('/static/', './')
+              open(p, 'w', encoding='utf-8').write(s)
+          "
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
