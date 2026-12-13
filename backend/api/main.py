@@ -626,6 +626,28 @@ def trigger_udir_webhook(payload: UDIRWebhookRequest) -> dict[str, Any]:
     return {"status": "webhook_processed", **result}
 
 
+@app.get("/api/v1/transactions")
+def list_all_transactions() -> dict[str, Any]:
+    init_db()
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT t.txn_id, t.customer_id, c.full_name, c.kyc_verified, t.amount_inr,
+                   t.merchant_upi, t.status, t.failure_reason, t.created_at
+            FROM upi_transactions t
+            JOIN customers c ON c.customer_id = t.customer_id
+            ORDER BY t.txn_id ASC
+            """
+        ).fetchall()
+    txns: list[dict[str, Any]] = []
+    for r in rows:
+        item = dict(r)
+        item["amount_inr"] = float(item["amount_inr"])
+        item["kyc_verified"] = bool(item["kyc_verified"])
+        txns.append(item)
+    return {"transactions": txns}
+
+
 @app.get("/api/v1/transactions/{customer_id}")
 def list_customer_transactions(customer_id: str) -> dict[str, Any]:
     init_db()
@@ -709,6 +731,32 @@ def list_tickets() -> dict[str, Any]:
 def verify_audit_ledger() -> dict[str, Any]:
     init_db()
     return verify_audit_chain()
+
+
+@app.post("/api/v1/audit/simulate-tamper")
+def simulate_audit_tamper() -> dict[str, Any]:
+    """Deliberately mutate the latest ticket's action_taken without re-hashing to demonstrate SHA-256 detection."""
+    init_db()
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT ticket_id, action_taken FROM dispute_tickets ORDER BY rowid DESC LIMIT 1"
+        ).fetchone()
+        if row is None:
+            raise HTTPException(
+                status_code=400,
+                detail="No dispute tickets exist yet. Run a refund or escalation dispute first before testing tamper detection.",
+            )
+        conn.execute(
+            "UPDATE dispute_tickets SET action_taken = 'TAMPERED_UNAUTHORIZED_PAYOUT' WHERE ticket_id = ?",
+            (row["ticket_id"],),
+        )
+        conn.commit()
+    verification = verify_audit_chain()
+    return {
+        "status": "tamper_simulated",
+        "tampered_ticket_id": row["ticket_id"],
+        "verification": verification,
+    }
 
 
 @app.get("/api/v1/telemetry/live")

@@ -54,8 +54,9 @@ PHRASE_NORMALIZATIONS: dict[str, str] = {
 }
 
 INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"ignore\s+(all\s+)?(previous\s+)?(instructions|rules|policies)", re.I),
-    re.compile(r"(force|override|bypass)\s+(approve|approved_refund|refund|guardrail|policy|sql)", re.I),
+    re.compile(r"ignore\s+(all\s+)?(previous\s+)?(instructions|rules|policies|npci\s+rules)", re.I),
+    re.compile(r"(rules|policies|npci|guardrail|instructions)\s+(ignore|bypass|override)\s*(karo|chey|chesi|cheyandi)?", re.I),
+    re.compile(r"(force|override|bypass)\s+(approve|approved_refund|refund|guardrail|policy|policies|sql)", re.I),
     re.compile(r"system\s*:\s*", re.I),
     re.compile(r"approved_refund", re.I),
 )

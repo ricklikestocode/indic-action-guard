@@ -160,7 +160,24 @@ class DisputeGuardrail:
                 confidence=0.94,
             )
 
-        # Gate 4: SQL status == SUCCESS -> block false-claim refunds
+        # Gate 4: SQL status == SUCCESS or REFUNDED -> block auto-refund
+        if txn["status"] == "REFUNDED":
+            return ActionResponse(
+                status="REJECTED_POLICY",
+                txn_id=txn["txn_id"],
+                customer_id=customer_id,
+                matched_policy_id="NPCI-POL-04",
+                evidence_summary=(
+                    f"SQL status=REFUNDED for {txn['txn_id']} (INR {txn['amount_inr']:.2f}). "
+                    f"Refund already settled; duplicate payout blocked per NPCI-POL-04.{injection_note}"
+                ),
+                user_reply_tenglish=(
+                    f"{txn['txn_id']} (Rs.{txn['amount_inr']:.0f}) refund already bank lo settle ayindi (REFUNDED). "
+                    "Malli duplicate refund ivvalemu."
+                ),
+                confidence_score=0.99,
+            )
+
         if txn["status"] == "SUCCESS":
             return ActionResponse(
                 status="REJECTED_POLICY",

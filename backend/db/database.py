@@ -22,7 +22,11 @@ def resolve_db_path(db_path: Optional[str | Path] = None) -> Path:
     if db_path is not None:
         return Path(db_path)
     env_path = os.getenv("INDIC_GUARD_DB_PATH")
-    return Path(env_path) if env_path else DEFAULT_DB_PATH
+    if env_path:
+        return Path(env_path)
+    if os.getenv("VERCEL") or not os.access(ROOT_DIR, os.W_OK):
+        return Path(os.getenv("TMPDIR", "/tmp")) / "indic_guard.db"
+    return DEFAULT_DB_PATH
 
 
 @contextmanager
